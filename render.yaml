@@ -1,0 +1,38 @@
+# Render Blueprint — AdoSupport as ONE free web service.
+# The Node backend serves both the API (/api/) and the Expo web build (dist/),
+# so there is no separate frontend host and no CORS/API-URL configuration.
+#
+# Deploy: Render dashboard -> New -> Blueprint -> connect this GitHub repo.
+# Render reads this file and creates the service below.
+#
+# Free-tier caveats (important):
+#   * The disk is EPHEMERAL: the SQLite database and uploaded images reset on
+#     every redeploy/restart. Fine for a demo; for real users add a Render
+#     persistent disk (paid) and point DB_PATH / UPLOAD_DIR at it, or move to
+#     an external database.
+#   * Free services spin down when idle; the first request after a pause can
+#     take ~30-60 seconds.
+services:
+  - type: web
+    name: adosupport
+    runtime: node
+    plan: free
+    # Install app deps and build the website into dist/.
+    # EXPO_PUBLIC_API_URL is deliberately NOT set: on web the app calls its
+    # own origin (see scr/config.js), which is this same service.
+    buildCommand: npm ci && npx expo export --platform web
+    startCommand: node backend/server.js
+    healthCheckPath: /api/health/
+    envVars:
+      # node:sqlite needs a modern Node; 24 is the current LTS line.
+      - key: NODE_VERSION
+        value: 24.11.0
+      # Render generates a strong random secret for signing JWTs.
+      - key: JWT_SECRET
+        generateValue: true
+      # Where backend/server.js finds the web build (repo root = working dir).
+      - key: STATIC_DIR
+        value: ./dist
+      - key: HOST
+        value: 0.0.0.0
+      # PORT is provided by Render automatically — do not set it here.
