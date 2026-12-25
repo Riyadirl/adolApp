@@ -20,10 +20,7 @@ import Ionicons from "react-native-vector-icons/Ionicons";  // Import Ionicons
 
 const { width } = Dimensions.get("window");
 
-const getBaseURL = () => {
-    if (Platform.OS === "android") return BASE_URL;
-    return "http://127.0.0.1:8000";
-};
+const getBaseURL = () => BASE_URL;
 
 const MyPostsScreen = () => {
     const route = useRoute();  // Use useRoute to get the route object

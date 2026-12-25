@@ -21,10 +21,7 @@ import { BASE_URL } from "../scr/config";
 
 const { width } = Dimensions.get("window");
 
-const getBaseURL = () => {
-    if (Platform.OS === "android") return BASE_URL;
-    return "http://127.0.0.1:8000";
-};
+const getBaseURL = () => BASE_URL;
 
 const PostDetailScreen = ({ route }) => {
     const { postId } = route.params;
@@ -44,7 +41,7 @@ const PostDetailScreen = ({ route }) => {
     useEffect(() => {
         (async () => {
             try {
-                const userData = await AsyncStorage.getItem("user_data");
+                const userData = (await AsyncStorage.getItem("user")) || (await AsyncStorage.getItem("user_data"));
                 if (userData) {
                     const user = JSON.parse(userData);
                     setCurrentUserId(user.id);
@@ -94,11 +91,54 @@ const PostDetailScreen = ({ route }) => {
         fetchPostDetails();
     }, [postId]);
 
-    // Handle likes, comments, and replies
-    const handleToggleLike = async (commentId) => { /* ...same logic... */ };
-    const handleSendComment = async () => { /* ...same logic... */ };
-    const handleSendReply = async (commentId) => { /* ...same logic... */ };
-    const handleDeleteComment = (commentId) => { /* ...same logic... */ };
+    // Comments, replies and likes — wired to the backend
+    const authHeaders = async () => {
+        const token = await AsyncStorage.getItem("access_token");
+        return { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
+    };
+    const handleToggleLike = async (commentId) => {
+        try {
+            const res = await fetch(`${BASE_URL}/api/community/comments/${commentId}/like/`, {
+                method: "POST", headers: await authHeaders(),
+            });
+            if (res.ok) fetchPostDetails();
+        } catch (err) { console.error("Like comment error:", err); }
+    };
+    const submitComment = async (text, parentId) => {
+        if (!text.trim() || submitting) return false;
+        setSubmitting(true);
+        try {
+            const res = await fetch(`${BASE_URL}/api/community/posts/${postId}/comments/`, {
+                method: "POST", headers: await authHeaders(),
+                body: JSON.stringify({ content: text.trim(), parent_id: parentId || null }),
+            });
+            const data = await res.json().catch(() => null);
+            if (res.ok && data?.success) { await fetchPostDetails(); return true; }
+            Alert.alert("Error", data?.message || "Failed to post comment.");
+            return false;
+        } catch (err) {
+            console.error("Comment error:", err);
+            Alert.alert("Network Error", "Could not reach the server.");
+            return false;
+        } finally { setSubmitting(false); }
+    };
+    const handleSendComment = async () => { if (await submitComment(comment, null)) setComment(""); };
+    const handleSendReply = async (commentId) => {
+        if (await submitComment(replyText, commentId)) { setReplyText(""); setReplyTo(null); }
+    };
+    const handleDeleteComment = (commentId) => {
+        Alert.alert("Delete comment", "Are you sure?", [
+            { text: "Cancel", style: "cancel" },
+            { text: "Delete", style: "destructive", onPress: async () => {
+                try {
+                    const res = await fetch(`${BASE_URL}/api/community/comments/${commentId}/`, {
+                        method: "DELETE", headers: await authHeaders(),
+                    });
+                    if (res.ok) fetchPostDetails();
+                } catch (err) { console.error("Delete comment error:", err); }
+            } },
+        ]);
+    };
 
     if (loading) {
         return (
@@ -152,11 +192,7 @@ const PostDetailScreen = ({ route }) => {
                     {/* Author */}
                     <View style={styles.userRow}>
                         <Image
-                            source={{
-                                uri:
-                                    post.author?.avatar ||
-                                    "https://placehold.co/100x100?text=User",
-                            }}
+                            source={post.author?.avatar ? { uri: post.author.avatar } : require('../assets/avatar-placeholder.png')}
                             style={styles.avatar}
                         />
                         <View>

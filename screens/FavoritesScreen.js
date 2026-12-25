@@ -10,83 +10,45 @@ import {
     SafeAreaView,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BASE_URL } from '../scr/config';
 
-const generateDemoFavorites = () => {
-    const sampleParagraphs = [
-        "Today started off rough, but I took a moment to breathe and reflect. It's amazing what a little gratitude can do to shift your mindset.",
-        "Sometimes we forget how far we've come. It’s okay to look back, smile, and give yourself some credit.",
-        "The world moves fast, but peace comes when we slow down and notice the beauty around us — a bird singing, the breeze on your face, a smile from a stranger.",
-        "This week I challenged myself to avoid negative self-talk. It was harder than I expected, but incredibly freeing.",
-        "Never underestimate the power of simply showing up. Even on days when you're tired or anxious — your presence matters.",
-        "I used to fear failure, but now I realize it's just part of learning. Each step back taught me something valuable.",
-        "We all struggle sometimes. You're not alone, and you don't have to pretend to be okay all the time. Rest is productive too.",
-        "It's funny how life works. The things I used to stress over now seem so small. Growth changes perspective.",
-        "Kindness isn't just about grand gestures. It's in listening, checking in, and giving others space to be themselves.",
-        "If you're doubting your path — breathe. You’re growing. And growth never feels comfortable."
-    ];
-
-    return Array.from({ length: 50 }, (_, i) => {
-        const paragraphCount = 2 + Math.floor(Math.random() * 3);
-        const content = Array.from({ length: paragraphCount }, () =>
-            sampleParagraphs[Math.floor(Math.random() * sampleParagraphs.length)]
-        ).join('\n\n');
-
-        return {
-            id: (i + 1).toString(),
-            title: Math.random() < 0.6 ? `Thoughts from Today #${i + 1}` : null,
-            image: Math.random() < 0.4 ? `https://picsum.photos/seed/post${i + 1}/600/400` : '',
-            liked: i % 3 === 0,
-            likes: Math.floor(Math.random() * 200),
-            comments: Math.floor(Math.random() * 60),
-            shares: Math.floor(Math.random() * 30),
-            author: `user${i + 1}`,
-            content
-        };
-    });
-};
 
 const FavoritesScreen = () => {
     const navigation = useNavigation();
-    const allPosts = generateDemoFavorites();
     const [favorites, setFavorites] = useState([]);
-    const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
-    const pageSize = 10;
 
-    useEffect(() => {
-        loadMorePosts();
+    const loadFavorites = React.useCallback(async () => {
+        try {
+            setLoading(true);
+            const token = await AsyncStorage.getItem('access_token');
+            const res = await fetch(`${BASE_URL}/api/community/posts/`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                setFavorites((data.data.posts || []).filter((post) => post.user_interaction?.is_saved));
+            }
+        } catch (e) { /* keep current list offline */ }
+        finally { setLoading(false); setRefreshing(false); }
     }, []);
 
-    const loadMorePosts = () => {
-        if (loading) return;
-        setLoading(true);
-        setTimeout(() => {
-            const newPosts = allPosts.slice((page - 1) * pageSize, page * pageSize);
-            setFavorites(prev => [...prev, ...newPosts]);
-            setPage(prev => prev + 1);
-            setLoading(false);
-        }, 500);
-    };
+    useFocusEffect(React.useCallback(() => { loadFavorites(); }, [loadFavorites]));
 
-    const handleRefresh = () => {
-        setRefreshing(true);
-        setTimeout(() => {
-            setFavorites(allPosts.slice(0, pageSize));
-            setPage(2);
-            setRefreshing(false);
-        }, 800);
-    };
+    const handleRefresh = () => { setRefreshing(true); loadFavorites(); };
 
-    const toggleLike = (postId) => {
-        setFavorites(prev =>
-            prev.map(post =>
-                post.id === postId
-                    ? { ...post, liked: !post.liked, likes: post.liked ? post.likes - 1 : post.likes + 1 }
-                    : post
-            )
-        );
+    const toggleLike = async (postId) => {
+        // Bookmark button unsaves the post on the backend and removes it here.
+        setFavorites((prev) => prev.filter((post) => post.id !== postId));
+        try {
+            const token = await AsyncStorage.getItem('access_token');
+            await fetch(`${BASE_URL}/api/community/posts/${postId}/save/`, {
+                method: 'POST', headers: { Authorization: `Bearer ${token}` },
+            });
+        } catch (e) { loadFavorites(); }
     };
 
     const renderPost = ({ item }) => {
@@ -94,10 +56,10 @@ const FavoritesScreen = () => {
             <TouchableOpacity
                 style={styles.card}
                 activeOpacity={0.9}
-                onPress={() => navigation.navigate('PostDetail', { post: item })}
+                onPress={() => navigation.navigate('PostDetail', { postId: item.id })}
             >
-                {item.image ? (
-                    <Image source={{ uri: item.image }} style={styles.image} resizeMode="cover" />
+                {item.images?.length > 0 ? (
+                    <Image source={{ uri: item.images[0] }} style={styles.image} resizeMode="cover" />
                 ) : null}
 
                 <TouchableOpacity
@@ -107,7 +69,7 @@ const FavoritesScreen = () => {
                     <Icon
                         name="bookmark"
                         size={18}
-                        color={item.liked ? '#e74c3c' : '#ccc'}
+                        color={'#e74c3c'}
                     />
                 </TouchableOpacity>
 
@@ -119,15 +81,15 @@ const FavoritesScreen = () => {
                     <View style={styles.socialRow}>
                         <View style={styles.socialItem}>
                             <Icon name="heart" size={16} color={item.liked ? '#e74c3c' : '#888'} />
-                            <Text style={styles.socialText}>{item.likes}</Text>
+                            <Text style={styles.socialText}>{item.stats?.reactions_count || 0}</Text>
                         </View>
                         <View style={styles.socialItem}>
                             <Icon name="message-circle" size={16} color="#888" />
-                            <Text style={styles.socialText}>{item.comments}</Text>
+                            <Text style={styles.socialText}>{item.stats?.comments_count || 0}</Text>
                         </View>
                         <View style={styles.socialItem}>
-                            <Icon name="share-2" size={16} color="#888" />
-                            <Text style={styles.socialText}>{item.shares}</Text>
+                            <Icon name="eye" size={16} color="#888" />
+                            <Text style={styles.socialText}>{item.stats?.views_count || 0}</Text>
                         </View>
                     </View>
                 </View>
@@ -145,14 +107,13 @@ const FavoritesScreen = () => {
             <FlatList
                 data={favorites}
                 renderItem={renderPost}
-                keyExtractor={(item) => item.id}
+                keyExtractor={(item) => String(item.id)}
                 contentContainerStyle={{ paddingTop: 60, paddingBottom: 20 }}
                 refreshControl={
                     <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
                 }
-                onEndReached={loadMorePosts}
-                onEndReachedThreshold={0.5}
                 showsVerticalScrollIndicator={false}
+                ListEmptyComponent={<Text style={{ textAlign: 'center', color: '#777', marginTop: 30 }}>No saved posts yet. Tap the bookmark on a community post to save it here.</Text>}
             />
         </SafeAreaView>
     );

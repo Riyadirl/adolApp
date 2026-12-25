@@ -15,11 +15,7 @@ import { Picker } from "@react-native-picker/picker";
 import DateTimePickerModal from "react-native-modal-datetime-picker";
 import { BASE_URL } from "../scr/config";
 
-const getBaseURL = () => {
-    if (Platform.OS === "android") return BASE_URL;
-    if (Platform.OS === "ios") return "http://127.0.0.1:8000";
-    return "http://127.0.0.1:8000"; // For web
-};
+const getBaseURL = () => BASE_URL;
 
 const SigninScreen = ({ navigation }) => {
     const [username, setUsername] = useState("");

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     View,
     Text,
@@ -9,26 +9,46 @@ import {
     Alert,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BASE_URL } from '../scr/config';
 
-const initialCart = [
-    {
-        id: '1',
-        title: 'Product 1',
-        price: 100,
-        quantity: 1,
-        image: require('../assets/store/1.jpg'),
-    },
-    {
-        id: '2',
-        title: 'Product 2',
-        price: 150,
-        quantity: 2,
-        image: require('../assets/store/2.jpg'),
-    },
-];
 
-const CartScreen = ({ navigation }) => {
-    const [cart, setCart] = useState(initialCart);
+const CartScreen = ({ navigation, route }) => {
+    const [cart, setCart] = useState([]);
+    const [checkingOut, setCheckingOut] = useState(false);
+
+    useEffect(() => {
+        const item = route?.params?.item;
+        if (!item) return;
+        setCart((prev) => {
+            const existing = prev.find((i) => i.id === item.id);
+            if (existing) return prev.map((i) => (i.id === item.id ? { ...i, quantity: i.quantity + item.quantity } : i));
+            return [...prev, item];
+        });
+    }, [route?.params?.item]);
+
+    const checkout = async () => {
+        if (!cart.length || checkingOut) return;
+        setCheckingOut(true);
+        try {
+            const token = await AsyncStorage.getItem('access_token');
+            const res = await fetch(`${BASE_URL}/api/orders/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ items: cart.map((i) => ({ product_id: Number(i.id) || undefined, title: i.title, price: i.price, quantity: i.quantity })) }),
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                setCart([]);
+                Alert.alert('Order placed', `Order #${data.data.id} confirmed. Total $${Number(data.data.total).toFixed(2)}`);
+                navigation.navigate('AllOrders');
+            } else {
+                Alert.alert('Checkout failed', data.message || 'Please log in and try again.');
+            }
+        } catch (e) {
+            Alert.alert('Network Error', 'Could not reach the server.');
+        } finally { setCheckingOut(false); }
+    };
 
     const updateQuantity = (id, delta) => {
         setCart(prev =>
@@ -96,7 +116,7 @@ const CartScreen = ({ navigation }) => {
             {cart.length === 0 ? (
                 <View style={styles.empty}>
                     <Text style={styles.emptyText}>Your cart is empty.</Text>
-                    <TouchableOpacity onPress={() => navigation.navigate('Store')}>
+                    <TouchableOpacity onPress={() => navigation.navigate('Main', { screen: 'Store' })}>
                         <Text style={styles.linkText}>Go to Store</Text>
                     </TouchableOpacity>
                 </View>
@@ -124,9 +144,9 @@ const CartScreen = ({ navigation }) => {
                         </View>
                         <TouchableOpacity
                             style={styles.checkoutBtn}
-                            onPress={() => Alert.alert('Checkout', 'Proceeding to payment')}
+                            onPress={checkout}
                         >
-                            <Text style={styles.checkoutText}>Checkout</Text>
+                            <Text style={styles.checkoutText}>{checkingOut ? 'Placing order...' : 'Checkout'}</Text>
                         </TouchableOpacity>
                     </View>
                 </>

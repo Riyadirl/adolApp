@@ -13,9 +13,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation } from '@react-navigation/native';
 import { AuthContext } from '../context/AuthContext';
+import { BASE_URL } from '../scr/config';
 
 const UserProfileScreen = () => {
     const [user, setUser] = useState(null);
+    const [stats, setStats] = useState(null);
     const colorScheme = useColorScheme();
     const isDark = colorScheme === 'dark';
     const { logout } = useContext(AuthContext);
@@ -27,6 +29,14 @@ const UserProfileScreen = () => {
             if (storedUser) {
                 setUser(JSON.parse(storedUser));
             }
+            try {
+                const token = await AsyncStorage.getItem('access_token');
+                const res = await fetch(`${BASE_URL}/api/dashboard/`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                const data = await res.json();
+                if (res.ok && data.success) setStats(data.data.stats);
+            } catch (e) { /* counts stay blank offline */ }
         };
         fetchUser();
     }, []);
@@ -40,9 +50,9 @@ const UserProfileScreen = () => {
     }
 
     const dashboardItems = [
-        { icon: 'shopping-cart', label: 'Orders', value: '5', route: 'AllOrders' },
-        { icon: 'heart', label: 'Favorites', value: '8', route: 'Favorites' },
-        { icon: 'edit-3', label: 'My Post', value: '12', route: 'CreatePost' },
+        { icon: 'shopping-cart', label: 'Orders', value: stats ? String(stats.orders) : '', route: 'AllOrders' },
+        { icon: 'heart', label: 'Favorites', value: stats ? String(stats.saved_posts) : '', route: 'Favorites' },
+        { icon: 'edit-3', label: 'My Posts', value: stats ? String(stats.my_posts) : '', route: 'MyPost' },
         { icon: 'settings', label: 'Settings', value: '', route: 'Settings' },
     ];
 

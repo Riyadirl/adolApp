@@ -16,14 +16,11 @@ import Ionicons from "react-native-vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import { Picker } from "@react-native-picker/picker";
 import { useRoute } from "@react-navigation/native";
+import { BASE_URL } from "../scr/config";
 
 const { width } = Dimensions.get("window");
 
-const getBaseURL = () => {
-    if (Platform.OS === "android") return "http://192.168.10.108:8000"; // Android Emulator
-    if (Platform.OS === "ios") return "http://127.0.0.1:8000";    // iOS Simulator
-    return "http://127.0.0.1:8000";                              // Web / desktop
-};
+const getBaseURL = () => BASE_URL;
 
 const EditPostScreen = ({ navigation }) => {
     const route = useRoute();

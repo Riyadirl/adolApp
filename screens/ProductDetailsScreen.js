@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     View,
     Text,
@@ -13,6 +13,8 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BASE_URL } from '../scr/config';
 
 const relatedProducts = [
     { id: '11', title: 'Modern Lamp', price: '$15.99', image: require('../assets/store/1.jpg') },
@@ -26,27 +28,27 @@ const ProductDetailsScreen = ({ route }) => {
     const navigation = useNavigation();
 
     const [quantity, setQuantity] = useState(1);
-    const [cart, setCart] = useState([]);
-    const [reviews, setReviews] = useState([
-        { id: '1', user: 'Alice', rating: 5, comment: 'Love this product!' },
-        { id: '2', user: 'Bob', rating: 4, comment: 'Good value for money.' },
-    ]);
+    const [reviews, setReviews] = useState([]);
     const [newReviewText, setNewReviewText] = useState('');
     const [newReviewRating, setNewReviewRating] = useState(0);
 
     const incrementQty = () => setQuantity(q => q + 1);
     const decrementQty = () => setQuantity(q => (q > 1 ? q - 1 : 1));
 
+    useEffect(() => {
+        (async () => {
+            try {
+                const res = await fetch(`${BASE_URL}/api/products/${product.id}/reviews/`);
+                const data = await res.json();
+                if (res.ok && data.success) setReviews(data.data.reviews || []);
+            } catch (e) { /* keep empty list offline */ }
+        })();
+    }, [product.id]);
+
     const addToCart = () => {
-        const existingIndex = cart.findIndex(item => item.product.id === product.id);
-        let newCart = [...cart];
-        if (existingIndex >= 0) {
-            newCart[existingIndex].quantity += quantity;
-        } else {
-            newCart.push({ product, quantity });
-        }
-        setCart(newCart);
-        Alert.alert('Success', `${quantity} x ${product.title} added to cart.`);
+        const price = typeof product.price === 'number'
+            ? product.price : parseFloat(String(product.price).replace(/[^0-9.]/g, '')) || 0;
+        navigation.navigate('Cart', { item: { id: String(product.id), title: product.title, price, quantity, image: product.image } });
     };
 
     const submitReview = () => {
@@ -59,16 +61,27 @@ const ProductDetailsScreen = ({ route }) => {
             return;
         }
 
-        const newReview = {
-            id: Math.random().toString(),
-            user: 'You',
-            rating: newReviewRating,
-            comment: newReviewText.trim(),
-        };
-        setReviews([newReview, ...reviews]);
-        setNewReviewText('');
-        setNewReviewRating(0);
-        Alert.alert('Thank you!', 'Your review has been submitted.');
+        (async () => {
+            try {
+                const token = await AsyncStorage.getItem('access_token');
+                const res = await fetch(`${BASE_URL}/api/products/${product.id}/reviews/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                    body: JSON.stringify({ rating: newReviewRating, comment: newReviewText.trim() }),
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    setReviews([{ ...data.data, id: String(data.data.id) }, ...reviews]);
+                    setNewReviewText('');
+                    setNewReviewRating(0);
+                    Alert.alert('Thank you!', 'Your review has been submitted.');
+                } else {
+                    Alert.alert('Error', data.message || 'Could not submit review.');
+                }
+            } catch (e) {
+                Alert.alert('Network Error', 'Could not reach the server.');
+            }
+        })();
     };
 
     const renderReview = ({ item }) => (
@@ -156,7 +169,7 @@ const ProductDetailsScreen = ({ route }) => {
                 <Text style={styles.sectionTitle}>Customer Reviews</Text>
                 <FlatList
                     data={reviews}
-                    keyExtractor={(item) => item.id}
+                    keyExtractor={(item) => String(item.id)}
                     renderItem={renderReview}
                     scrollEnabled={false}
                     style={{ marginBottom: 20 }}

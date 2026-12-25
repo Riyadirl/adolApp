@@ -9,28 +9,33 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Feather';
 
-const OrderDetailsScreen = () => {
+const OrderDetailsScreen = ({ route }) => {
     const navigation = useNavigation();
+    const passed = route?.params?.order;
+    const order = passed ? {
+        id: passed.id,
+        date: passed.date || passed.created_at || '',
+        status: passed.status || 'Pending',
+        items: (passed.items || []).map((i) => ({ name: i.title || i.name, quantity: i.quantity, price: Number(i.price) || 0 })),
+        shippingAddress: passed.shippingAddress || passed.shipping_address || 'Not provided',
+        total: Number(passed.total) || 0,
+    } : null;
 
-    const order = {
-        id: 'ORD123456',
-        date: '2025-07-22',
-        status: 'Shipped',
-        items: [
-            {
-                name: 'Wireless Headphones',
-                quantity: 1,
-                price: 59.99,
-            },
-            {
-                name: 'Phone Case',
-                quantity: 2,
-                price: 9.99,
-            },
-        ],
-        shippingAddress: '123 Main St, Dhaka, Bangladesh',
-        total: 79.97,
-    };
+    if (!order) {
+        return (
+            <View style={styles.container}>
+                <View style={styles.header}>
+                    <TouchableOpacity onPress={() => navigation.goBack()}>
+                        <Icon name="arrow-left" size={24} color="#000" />
+                    </TouchableOpacity>
+                    <Text style={styles.headerTitle}>Order Details</Text>
+                </View>
+                <Text style={{ textAlign: 'center', marginTop: 40, color: '#555' }}>
+                    No order selected. Open an order from All Orders.
+                </Text>
+            </View>
+        );
+    }
 
     return (
         <View style={styles.container}>

@@ -1,15 +1,37 @@
 // ChatHistoryScreen.js
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, FlatList, StyleSheet } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BASE_URL } from '../scr/config';
 
 const ChatHistoryScreen = ({ route }) => {
-    const { chatHistory } = route.params;
+    const [chatHistory, setChatHistory] = useState(route?.params?.chatHistory || []);
+
+    useEffect(() => {
+        if (route?.params?.chatHistory) return;
+        (async () => {
+            try {
+                const token = await AsyncStorage.getItem('access_token');
+                const res = await fetch(`${BASE_URL}/api/chatbot/history/`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    setChatHistory((data.data.messages || []).map((m) => ({
+                        sender: m.sender === 'user' ? 'You' : 'AdoSupport',
+                        text: m.content,
+                    })));
+                }
+            } catch (e) { /* show empty state offline */ }
+        })();
+    }, []);
 
     return (
         <View style={styles.container}>
             <Text style={styles.title}>Chat History</Text>
             <FlatList
                 data={chatHistory}
+                ListEmptyComponent={<Text style={{ textAlign: 'center', color: '#777', marginTop: 20 }}>No chat history yet.</Text>}
                 keyExtractor={(_, index) => index.toString()}
                 renderItem={({ item }) => (
                     <View style={styles.messageContainer}>

@@ -20,11 +20,7 @@ import { Picker } from "@react-native-picker/picker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { BASE_URL } from "../scr/config";
 
-const getBaseURL = () => {
-    if (Platform.OS === "android") return BASE_URL;
-    if (Platform.OS === "ios") return "http://127.0.0.1:8000";
-    return "http://127.0.0.1:8000";
-};
+const getBaseURL = () => BASE_URL;
 
 const reactions = [
     { type: "like", icon: "thumbs-up", color: "#1877F2", label: "Like" },

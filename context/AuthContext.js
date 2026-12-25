@@ -21,8 +21,9 @@ export const AuthProvider = ({ children }) => {
     };
 
     const login = async (userData) => {
-        await AsyncStorage.setItem('access_token', userData.access);
-        await AsyncStorage.setItem('refresh_token', userData.refresh);
+        if (userData.access) await AsyncStorage.setItem('access_token', userData.access);
+        if (userData.refresh) await AsyncStorage.setItem('refresh_token', userData.refresh);
+        if (userData.id) await AsyncStorage.setItem('user_id', String(userData.id));
         await AsyncStorage.setItem('user', JSON.stringify(userData));
         setUser(userData);
     };

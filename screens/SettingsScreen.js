@@ -10,11 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { BASE_URL } from "../scr/config";
 
-const getBaseURL = () => {
-    if (Platform.OS === 'android') return BASE_URL; // Android emulator
-    if (Platform.OS === 'ios') return 'http://127.0.0.1:8000'; // iOS simulator
-    return 'http://127.0.0.1:8000'; // Web or desktop
-};
+const getBaseURL = () => BASE_URL;
 
 const SettingsScreen = () => {
     const navigation = useNavigation();

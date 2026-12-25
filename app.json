@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "fydp_app",
+    "name": "AdoSupport",
     "slug": "fydp_app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -13,14 +13,18 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.riyadirl.adosupport",
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "package": "com.riyadirl.adosupport",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"

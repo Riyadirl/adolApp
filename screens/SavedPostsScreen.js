@@ -20,10 +20,7 @@ import { BASE_URL } from "../scr/config";
 
 const { width } = Dimensions.get("window");
 
-const getBaseURL = () => {
-    if (Platform.OS === "android") return BASE_URL;
-    return "http://127.0.0.1:8000";
-};
+const getBaseURL = () => BASE_URL;
 
 const SavedPostsScreen = () => {
     const navigation = useNavigation();

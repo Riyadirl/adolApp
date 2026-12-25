@@ -9,12 +9,7 @@ import axios from 'axios';
 import { AuthContext } from '../context/AuthContext';
 import { BASE_URL } from "../scr/config";
 
-// ✅ Auto-detect backend host
-const getBaseURL = () => {
-    if (Platform.OS === 'android') return BASE_URL;
-    if (Platform.OS === 'ios') return 'http://127.0.0.1:8000';
-    return 'http://127.0.0.1:8000';
-};
+const getBaseURL = () => BASE_URL;
 
 const LoginScreen = ({ navigation }) => {
     const { login } = useContext(AuthContext);
@@ -47,7 +42,7 @@ const LoginScreen = ({ navigation }) => {
                 const userData = JSON.parse(user);
                 navigation.reset({
                     index: 0,
-                    routes: [{ name: 'Home', params: userData }],
+                    routes: [{ name: 'Main', params: userData }],
                 });
             }
         } catch (err) {

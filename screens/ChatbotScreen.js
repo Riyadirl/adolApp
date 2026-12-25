@@ -19,13 +19,9 @@ import { BASE_URL } from "../scr/config";
 
 // ------------------------
 // UNIVERSAL API BASE URL
-// ------------------------
-const getAPIBaseURL = () => {
-    if (Platform.OS === "web") return "http://localhost:8000";
-    return BASE_URL; // <-- Replace with your LAN IP
-};
+const getBaseURL = () => BASE_URL;
 
-const API_URL = `${getAPIBaseURL()}/api/chatbot/`;
+const API_URL = `${BASE_URL}/api/chatbot/`;
 
 const ChatbotScreen = () => {
     const [messages, setMessages] = useState([]);

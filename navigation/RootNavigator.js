@@ -22,6 +22,10 @@ import AlertsScreen from '../screens/AlertsScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import AllOrdersScreen from '../screens/AllOrdersScreen';
 import CartScreen from '../screens/CartScreen';
+import SavedPostsScreen from '../screens/SavedPostsScreen';
+import MyPostsScreen from '../screens/MyPostsScreen';
+import EditPostScreen from '../screens/EditPostScreen';
+import ChatHistoryScreen from '../screens/ChatHistoryScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -57,6 +61,10 @@ const RootNavigator = () => {
                     <Stack.Screen name="Settings" component={SettingsScreen} />
                     <Stack.Screen name="AllOrders" component={AllOrdersScreen} />
                     <Stack.Screen name="Cart" component={CartScreen} />
+                    <Stack.Screen name="SavedPosts" component={SavedPostsScreen} />
+                    <Stack.Screen name="MyPost" component={MyPostsScreen} />
+                    <Stack.Screen name="EditPost" component={EditPostScreen} />
+                    <Stack.Screen name="ChatHistory" component={ChatHistoryScreen} />
                 </>
             ) : (
                 <>

@@ -22,7 +22,7 @@ const Navbar = () => {
         <View style={styles.container}>
             {/* Logo */}
             <Image
-                source={{ uri: 'https://your-logo-url.com/logo.png' }}
+                source={require('../assets/icon.png')}
                 style={styles.logo}
             />
 
@@ -36,7 +36,7 @@ const Navbar = () => {
                             route.name === item.screen && styles.activeItem,
                             route.name === item.screen && item.isStore && styles.activeStoreItem
                         ]}
-                        onPress={() => navigation.navigate(item.screen)}
+                        onPress={() => navigation.navigate('Main', { screen: item.screen })}
                     >
                         <Icon
                             name={item.icon}
