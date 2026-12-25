@@ -63,10 +63,8 @@ One codebase serves three surfaces: the **website**, the **Android app** (APK/AA
 
 ## Live demo & Android APK
 
-> **Links to be added after deployment.** The app is deploy-ready (see [Deployment](#deployment)); once the steps below are done, replace this note with:
->
-> - **Live demo:** _link to be added_ (the Render service URL)
-> - **Android APK:** _link to be added_ (the EAS preview-build install link, or a GitHub Release asset)
+- **Live demo:** https://adosupport.onrender.com — website and API on one free Render service. Note: the free instance spins down when idle, so the first load can take ~30–60 seconds, and demo data resets on redeploy.
+- **Android APK:** _build in progress — install link to be added here_ (EAS `preview` profile, pointing at the live API above).
 
 Build commands (details in [Deployment](#deployment)):
 
@@ -193,7 +191,7 @@ Frontend (`.env.example`): `EXPO_PUBLIC_API_URL` only — see the table above.
 
 ### Android APK with EAS
 
-1. **First set the live API URL:** in [`eas.json`](eas.json), replace `https://REPLACE-WITH-LIVE-API-URL` in the `preview` (and `production`) profile `env` with the deployed service URL from the step above. An APK built with the placeholder cannot reach the backend — a phone has no "same origin" to fall back to, and `localhost` on a phone is the phone itself.
+1. **Live API URL is already set:** the `preview` and `production` profiles in [`eas.json`](eas.json) point `EXPO_PUBLIC_API_URL` at https://adosupport.onrender.com. If you redeploy elsewhere, update it there — a phone has no "same origin" to fall back to, and `localhost` on a phone is the phone itself.
 2. Create a free [Expo account](https://expo.dev), then:
 
    ```bash
